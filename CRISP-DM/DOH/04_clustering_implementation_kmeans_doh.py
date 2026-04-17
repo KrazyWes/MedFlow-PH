@@ -190,6 +190,15 @@ def plot_kmeans_clustering_results_by_k(
 
     fig.suptitle(f"K-Means clustering results across candidate k (PCA 2D) - {data_source or 'N/A'}", fontsize=13, fontweight="bold")
     plt.tight_layout()
+    fig.text(
+        0.5,
+        0.01,
+        "Cluster ids are diagnostic; labels from cluster_business_names.yaml apply to final step 04 output.",
+        ha="center",
+        fontsize=8,
+        color="#555555",
+        transform=fig.transFigure,
+    )
     plt.savefig(out_path, facecolor=fig.get_facecolor(), edgecolor="none", bbox_inches="tight")
     plt.close()
 

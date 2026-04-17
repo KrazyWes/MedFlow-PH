@@ -13,4 +13,9 @@ htmlcov/
 raw_datasets/
 this_datasets/
 *.csv
+*.tsv
 *.xlsx
+*.xls
+*.xlsm
+*.parquet
+*.feather

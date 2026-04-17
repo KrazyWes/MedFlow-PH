@@ -24,8 +24,8 @@ Duplicate rows: 71
   - DATE
 DELIVERED or PICKED-UP BY OR TO RECIPIENTS: 67
   - PURCHASE ORDER /CONTRACT NO./SOURCE: 39
-  - QUANTITY: 1
   - UNIT OF MEASUREMENT: 1
+  - QUANTITY: 1
 
 --------------------------------------------------------------------------------
 Snapshot: DOH raw (Excel) - DISTRIBUTION REPORT 2022-205 (FOI REQUEST).xlsx / sheet '2024'
@@ -55,5 +55,5 @@ DOH - BEFORE CLEANING (RAW) - Attribute selection (K-Means + DBSCAN)
   - PROGRAM/
 END-USER: categorical/mixed, nunique=8, missing=0.0%
   - UNIT OF MEASUREMENT: categorical/mixed, nunique=41, missing=0.1%
-  - RECIPIENT: must-have; dtype=object, nunique=464, missing=0.0%
-  - ITEM DESCRIPTION: must-have; dtype=object, nunique=605, missing=0.0%
+  - RECIPIENT: must-have; dtype=str, nunique=464, missing=0.0%
+  - ITEM DESCRIPTION: must-have; dtype=str, nunique=605, missing=0.0%

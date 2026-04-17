@@ -1,6 +1,10 @@
 Bundle [PhilGEPS_A_supplier_awardee][kmeans] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\kmeans\A_supplier_awardee
 Bundle [PhilGEPS_A_supplier_awardee][dbscan] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\dbscan\A_supplier_awardee
+C:\Users\loper\Desktop\MedFlow\CRISP-DM\output_bundle.py:543: UserWarning: Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+  plt.tight_layout(rect=[0.04, 0.06, 0.66, 0.9])
 Bundle [PhilGEPS_B_medicine_procurement_pattern][kmeans] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\kmeans\B_medicine_procurement_pattern
+C:\Users\loper\Desktop\MedFlow\CRISP-DM\output_bundle.py:543: UserWarning: Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+  plt.tight_layout(rect=[0.04, 0.06, 0.66, 0.9])
 Bundle [PhilGEPS_B_medicine_procurement_pattern][dbscan] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\dbscan\B_medicine_procurement_pattern
 Bundle [PhilGEPS_C_distribution_recipient][kmeans] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\kmeans\C_distribution_recipient
 Bundle [PhilGEPS_C_distribution_recipient][dbscan] -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\08_output_to_use\dbscan\C_distribution_recipient

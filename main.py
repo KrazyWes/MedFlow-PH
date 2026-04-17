@@ -13,6 +13,9 @@ same way you would from a terminal.
 Usage (repo root):
   python main.py           # keep existing outputs, run pipeline
   python main.py --fresh   # wipe generated dirs first (see 00_clear_pipeline_outputs.py)
+
+Optional human-readable cluster labels: edit CRISP-DM/cluster_business_names.yaml (see comments there);
+step 05/06/08 pick up names after you interpret step 05 profiles.
 """
 
 from __future__ import annotations
@@ -24,6 +27,9 @@ import sys
 
 
 def main() -> None:
+    # Child scripts inherit this; avoids TkAgg/thread issues on Windows in headless runs.
+    os.environ.setdefault("MPLBACKEND", "Agg")
+
     parser = argparse.ArgumentParser(description="MedFlow CRISP-DM pipeline runner.")
     parser.add_argument(
         "--fresh",

@@ -21,6 +21,7 @@ if _crisp_dm_root not in sys.path:
     sys.path.insert(0, _crisp_dm_root)
 
 from _common import _ensure_dir, get_philgeps_dataset_configs
+from cluster_business_names import resolve, warn_if_stale_keys
 from log_tee import tee_stdio_to_file
 from sources_paths import data_root_philgeps, logs_dir_philgeps, webp_root_philgeps
 
@@ -52,8 +53,11 @@ def _run(cluster_dir: str, out_dir: str) -> None:
 
         # Cluster sizes (including noise = -1)
         sizes = df[cluster_col].value_counts().sort_index()
+        present = {int(c) for c in sizes.index}
+        warn_if_stale_keys("PhilGEPS", cfg.name, "dbscan", present, context="05")
         # Create an easy summary table for thesis tables/figures.
         summary = pd.DataFrame({"cluster": sizes.index, "count": sizes.values, "pct": (sizes.values / len(df) * 100).round(2)})
+        summary["business_name"] = summary["cluster"].map(lambda c: resolve("PhilGEPS", cfg.name, "dbscan", int(c)))
         summary.to_csv(os.path.join(out_dir, f"{cfg.name}_cluster_sizes.csv"), index=False)
 
         noise_count = int((df[cluster_col] == -1).sum())
@@ -73,8 +77,11 @@ def _run(cluster_dir: str, out_dir: str) -> None:
         for cid in sizes.index:
             sub = df[df[cluster_col] == cid]
             name = "cluster_noise" if cid == -1 else f"cluster_{int(cid)}"
+            bn = resolve("PhilGEPS", cfg.name, "dbscan", int(cid))
+            sub = sub.copy()
+            sub["cluster_business_name"] = bn
             sub.to_csv(os.path.join(dataset_out, f"{name}_data.csv"), index=False)
-            prof_row = {"count": len(sub), "pct": round(len(sub) / n_total * 100, 2)}
+            prof_row = {"cluster_business_name": bn, "count": len(sub), "pct": round(len(sub) / n_total * 100, 2)}
             if num_cols:
                 for col in num_cols:
                     prof_row[f"{col}_mean"] = round(sub[col].mean(), 4)

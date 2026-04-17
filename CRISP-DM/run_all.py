@@ -17,6 +17,9 @@ import os
 import subprocess
 import sys
 
+# Non-interactive backend avoids TkAgg/thread shutdown crashes on Windows when subprocesses exit.
+os.environ.setdefault("MPLBACKEND", "Agg")
+
 # Relative paths; executed with cwd = directory containing this file.
 SCRIPTS = [
     # --- DOH ---

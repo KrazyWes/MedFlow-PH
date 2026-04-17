@@ -1,9 +1,9 @@
-eps=0.8750577871014753
+eps=0.8750577870998077
 min_samples=7
 n_clusters=11
-noise_count=41
-noise_ratio=0.0102
-silhouette=0.3449
+noise_count=43
+noise_ratio=0.0107
+silhouette=0.3451
 selection_method=silhouette_x_assigned_ratio
 output=C:\Users\loper\Desktop\MedFlow\this_datasets\PhilGEPS\04_clustering\clustering_PhilGEPS_A_supplier_awardee_dbscan.csv
 

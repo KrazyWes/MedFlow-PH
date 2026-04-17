@@ -82,6 +82,16 @@ The **slug** is the config name without the `DOH_` / `PhilGEPS_` prefix (e.g. `B
 
 ---
 
+## Interpretation and cluster naming
+
+Full guide: [`INTERPRETATION_AND_LABELING.md`](INTERPRETATION_AND_LABELING.md) — glossary, **default `Cluster {id}` vs YAML-mapped names**, step 05 → YAML → re-run **06/08**, k-means vs DBSCAN, PCA axis loadings (**section L**), and upstream triage. If PCA scatters look like **linear streaks**, have **empty bands**, or show **overlapping** clusters, read **section L5** there first — that shape is often **expected** (projection + compositional features), not a sign the pipeline failed.
+
+**Three-step naming (repeat per lens × algorithm):** (1) Read step 05 `*_cluster_sizes.csv` and `*_feature_profiles.csv` (and optional `per_cluster/` exports). (2) Edit [`cluster_business_names.yaml`](cluster_business_names.yaml) with short, lens-aligned business strings. (3) Re-run step **06** and **08** so `resolve()` picks up names on PCA scatters and bundle figures.
+
+**Upstream first:** If clusters or profiles look wrong, trace **01 → 02 → 04** before treating it as a labeling-only issue — see **“When labels look wrong”** and **section J** (failure root causes) in `INTERPRETATION_AND_LABELING.md`. Misleading segments often implicate **step 02 feature matrices** before YAML.
+
+---
+
 ## Logs
 
 Every step tees stdout/stderr to `webp/logs/{DOH|PhilGEPS}/<step>_*_terminal.txt` while also printing to the console. When something fails halfway through a long run, open the last log file first.

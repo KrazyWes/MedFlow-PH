@@ -1,0 +1,178 @@
+# Optional: human-readable labels for cluster ids (per clustering run).
+# Whole-dataset PCA scatter legends (step 06) use the same resolve() mapping as step 08 bundles.
+#
+# How to fill this in:
+#   1) Run the pipeline through step 05 and inspect *_cluster_sizes.csv, *_feature_profiles.csv,
+#      and per_cluster/<DatasetConfig.name>/cluster_*_profile.csv under 05_cluster_analysis/.
+#   2) Interpret each cluster id from those profiles + domain knowledge; choose a short business name.
+#   3) After you change data or re-run step 04, cluster composition may shift — re-review names.
+#
+# Structure: DOH or PhilGEPS -> <DatasetConfig.name> -> kmeans or dbscan -> cluster id -> string.
+# Use integer keys; for DBSCAN noise use -1.
+#
+# Placeholders: run `python sync_cluster_business_names_yaml.py` (this folder) after step 05 to add
+# missing keys with cohort-share hints. Replace those strings with final business names.
+#
+# Reference candidates and methodology: INTERPRETATION_AND_LABELING.md
+
+DOH:
+  DOH_A_distribution_recipient:
+    kmeans:
+      0: Majority — lower per-recipient delivery intensity
+      1: Concentrated high-volume / multi-delivery segment
+    dbscan:
+      -1: DBSCAN noise
+      0: Dense core — moderate delivery footprint
+      1: Higher medicines/lines segment vs core
+  DOH_B_high_risk_shortage:
+    kmeans:
+      0: Majority — moderate shortage-depth signal
+      1: Concentrated high-volume segment — lower shortage-depth
+    dbscan:
+      -1: DBSCAN noise
+      0: Dense core — moderate shortage-depth
+      1: Small segment — extreme shortage-depth signal
+  DOH_C_overstocking:
+    kmeans:
+      0: Majority segment — moderate overstock intensity
+      1: Smaller segment — high volume and overstock intensity
+    dbscan:
+      -1: DBSCAN noise / low-density points
+      0: Dense core — typical overstock profile
+      1: Minimal-activity / low-footprint segment
+  DOH_D_inefficient_distribution:
+    kmeans:
+      0: Majority — moderate delivery intensity
+      1: High-line segment — low deliveries-per-unit-qty (inefficiency signal)
+    dbscan:
+      -1: DBSCAN noise
+      0: Dense core — moderate inefficiency proxy
+      1: Low delivery footprint segment
+      2: High inefficiency proxy segment
+  DOH_E_unequal_supply_regions:
+    kmeans:
+      0: Majority — moderate spend and line mix
+      1: Higher spend and line-diversity segment
+    dbscan:
+      -1: DBSCAN noise
+      0: Lower footprint segment
+      1: Higher qty-per-unique-medicine segment
+PhilGEPS:
+  PhilGEPS_A_supplier_awardee:
+    kmeans:
+      0: Multi-region — small-value procurement mix (GOP)
+      1: NCR-concentrated supplier profile
+      2: Region IV-A concentrated profile
+      3: Region VII concentrated profile
+      4: NCR — higher contract-amount profile
+      5: Public bidding — multi-region spread
+      6: Region III concentrated profile
+      7: Region XI concentrated profile
+    dbscan:
+      -1: DBSCAN noise
+      0: NCR mix — public bidding + NP small value
+      1: Region I concentrated
+      2: Region XI concentrated
+      3: NCR concentrated
+      4: Region X concentrated
+      5: Region VII concentrated
+      6: Region VI concentrated
+      7: Region XI — alternate mode mix
+      8: Consultant / NP-heavy technical profile
+      9: Consultant + GOP mix
+      10: Agency-to-agency — NCR
+  PhilGEPS_B_medicine_procurement_pattern:
+    kmeans:
+      0: Shopping (ordinary supplies) — GOP funded
+      1: Public bidding — GOP funded
+      2: Agency-to-agency — GOP (large share)
+      3: Emergency procurement — GOP
+      4: Direct contracting — GOP
+      5: Public bidding variant — GOP
+      6: Mixed negotiated / consultant modes
+    dbscan:
+      -1: DBSCAN noise
+      0: Direct contracting — GOP (dense)
+      1: Emergency procurement — GOP
+      2: Agency-to-agency — GOP
+      3: Shopping unforeseen contingency — GOP
+      4: Highly technical consultants — GOP
+      5: NP scientific / scholarly — GOP
+      6: Shopping — other mode — GOP
+      7: Dominant — NP small value — GOP (large n)
+      8: Dominant — public bidding — GOP (large n)
+      9: Public bidding — non-GOP funding
+      10: Shopping ordinary — GOP
+      11: NP SVP — WB funding
+      12: NP SVP — WB / multilateral (alt)
+      13: Two failed biddings — GOP
+      14: Shopping — WB funding
+      15: Public bidding — WB funding
+  PhilGEPS_C_distribution_recipient:
+    kmeans:
+      0: Majority — moderate procurement-line scale
+      1: Concentrated large-contract / high-line segment
+    dbscan:
+      -1: DBSCAN noise
+      0: Majority dense core
+      1: Secondary recipient segment
+      2: Rare micro-segment 2 (confirm per_cluster)
+      3: Rare micro-segment 3 (confirm per_cluster)
+      4: Rare micro-segment 4 (confirm per_cluster)
+      5: Rare micro-segment 5 (confirm per_cluster)
+      6: Rare micro-segment 6 (confirm per_cluster)
+      7: Rare micro-segment 7 (confirm per_cluster)
+      8: Rare micro-segment 8 (confirm per_cluster)
+      9: Rare micro-segment 9 (confirm per_cluster)
+      10: Rare micro-segment 10 (confirm per_cluster)
+      11: Rare micro-segment 11 (confirm per_cluster)
+      12: Rare micro-segment 12 (confirm per_cluster)
+      13: Rare micro-segment 13 (confirm per_cluster)
+      14: Rare micro-segment 14 (confirm per_cluster)
+      15: Rare micro-segment 15 (confirm per_cluster)
+      16: Rare micro-segment 16 (confirm per_cluster)
+      17: Rare micro-segment 17 (confirm per_cluster)
+      18: Rare micro-segment 18 (confirm per_cluster)
+  PhilGEPS_D_high_risk_shortage:
+    kmeans:
+      0: More procurement activity — moderate shortage proxy
+      1: Dominant segment — higher shortage-risk proxy
+    dbscan:
+      -1: DBSCAN noise
+      0: Dense core — higher shortage proxy
+      1: Small segment — lower shortage proxy
+  PhilGEPS_E_overstocking:
+    kmeans:
+      0: Higher procurement-intensity / overstock-related profile
+      1: Lower volume — lower procurement intensity
+    dbscan:
+      -1: DBSCAN noise
+      0: Lower procurement intensity (dense majority)
+      1: Higher procurement intensity (small segment)
+  PhilGEPS_F_inefficient_distribution:
+    kmeans:
+      0: Higher lines-per-unit-qty (efficiency proxy)
+      1: Dominant — very high lines-per-unit-qty
+    dbscan:
+      -1: DBSCAN noise
+      0: Dense core — moderate lines-per-unit
+      1: High lines-per-unit segment
+      2: Alternate high lines-per-unit density
+  PhilGEPS_G_unequal_supply_regions:
+    kmeans:
+      0: Small segment — higher contract/budget/procurement-line concentration (per feature_profiles; low n)
+      1: Dominant majority — lower normalized award/spend footprint vs id 0
+    dbscan:
+      -1: DBSCAN noise
+      0: Core — low award/line inequality signal
+      1: Moderate contract/budget mix
+      2: Moderate line diversity
+      3: Higher lines — mid per-award
+      4: High amount-per-award (line-linked)
+      5: Highest amount-per-award (sparse)
+      6: High amount-per-award (alt)
+      7: High line count — low per-award
+      8: Sparse high-amount cluster
+      9: Balanced amount and lines
+      10: Medium amount + line mix
+      11: Moderate line scale

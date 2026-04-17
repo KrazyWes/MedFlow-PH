@@ -11,9 +11,9 @@ Snapshot: PhilGEPS raw (CSV) - 2025_(APR-JUN).csv
 Rows, Cols: 372122, 46
 Duplicate rows: 41876
   - Awardee Joint Venture: 368908
-  - Contract End Date: 253479
-  - Contract Effectivity Date: 253479
   - Notice to Proceed Date: 253479
+  - Contract Effectivity Date: 253479
+  - Contract End Date: 253479
   - Awardee Size: 219828
   - Region of Awardee: 214372
   - Province of Awardee: 214353
@@ -26,9 +26,9 @@ Snapshot: PhilGEPS raw (CSV) - 2025_(JAN-MAR).csv
 Rows, Cols: 469569, 46
 Duplicate rows: 63908
   - Awardee Joint Venture: 464672
-  - Contract End Date: 293145
-  - Contract Effectivity Date: 293145
   - Notice to Proceed Date: 293145
+  - Contract Effectivity Date: 293145
+  - Contract End Date: 293145
   - Awardee Size: 254517
   - UNSPSC Code: 246020
   - UNSPSC Description: 246020
@@ -41,8 +41,8 @@ Snapshot: PhilGEPS raw (CSV) - 2025_(JUL-SEPT).csv
 Rows, Cols: 361502, 46
 Duplicate rows: 19102
   - Awardee Joint Venture: 358154
-  - Contract End Date: 308219
   - Contract Effectivity Date: 308219
+  - Contract End Date: 308219
   - Notice to Proceed Date: 308219
   - Awardee Size: 283943
   - Contract Amount: 281344
@@ -75,4 +75,4 @@ PhilGEPS - BEFORE CLEANING (RAW) - Attribute selection (K-Means + DBSCAN)
   - Calendar Type: categorical/mixed, nunique=3, missing=2.5%
   - UOM: categorical/mixed, nunique=54, missing=32.9%
   - Bid Notice Status: categorical/mixed, nunique=6, missing=0.0%
-  - UNSPSC Description: must-have; dtype=object, nunique=6830, missing=61.6%
+  - UNSPSC Description: must-have; dtype=str, nunique=6830, missing=61.6%

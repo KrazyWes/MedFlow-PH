@@ -79,6 +79,14 @@ Figures: `webp/EDA_and_visualization/{DOH|PhilGEPS}/07_evaluation/{kmeans|dbscan
 
 ---
 
+## Business labels vs cluster ids
+
+Step 04 outputs **integer cluster ids** (and DBSCAN **`-1`** for noise). **Business names** for legends and narrative are **not** produced by the algorithm: they are optional strings in [`cluster_business_names.yaml`](cluster_business_names.yaml), resolved by [`cluster_business_names.py`](cluster_business_names.py) (`resolve()`). The same mapping applies to step **06** PCA scatters and step **08** bundle plots.
+
+For a repeatable naming procedure, PCA caveats (PCs are linear combinations of **all** features — not single columns), how to read **PCA loadings** (`components_`) vs axis labels, and why **streaks / overlap** on 2D PCA plots are often normal, see [`INTERPRETATION_AND_LABELING.md`](INTERPRETATION_AND_LABELING.md) (especially **sections A2–A3**, **C**, **K**, **L**, and **L5**).
+
+---
+
 ## Manual rerun order
 
 From `CRISP-DM/`:

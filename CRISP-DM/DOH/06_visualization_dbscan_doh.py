@@ -36,6 +36,7 @@ from _common import (
     get_doh_dataset_configs,
     load_features,
 )
+from cluster_business_names import resolve, source_for_cfg_name, truncate_for_plot
 from log_tee import tee_stdio_to_file
 from sources_paths import data_root_doh, logs_dir_doh, webp_root_doh
 
@@ -66,24 +67,42 @@ def _run(cluster_dir: str, out_dir: str) -> None:
 
         labels = dbscan_df["cluster_dbscan"].values
         n_samples, n_features = X.shape
+        src = source_for_cfg_name(cfg.name)
         data_src = data_source_for_dataset_name(cfg.name)
         colors = _get_data_source_colors(data_src)
-        mask_noise = labels == -1
-        mask_cluster = ~mask_noise
         X_2d, X_3d = None, None
         n_components = min(2, n_features, n_samples - 1)
         n_components_3d = min(3, n_features, n_samples - 1)
 
-        # --- Step 2a: PCA 2D scatter (noise=gray, clusters=tab10) ---
+        # --- Step 2a: PCA 2D scatter (per-id legend: business names from cluster_business_names.yaml) ---
         if n_components >= 2:
             # PCA projection is used for visualization only; DBSCAN was already fit in the original feature space.
             reducer_2d = PCA(n_components=2, random_state=42)
             X_2d = reducer_2d.fit_transform(X)  # noqa: PLW0601
+            try:
+                cmap_w = plt.colormaps.get_cmap("tab10")
+            except AttributeError:
+                cmap_w = plt.cm.get_cmap("tab10")
+            labs_arr = np.asarray(labels)
+            uniq_d = sorted(np.unique(labs_arr), key=lambda v: (str(v) == "-1", str(v)))
             fig, ax = plt.subplots(figsize=(11, 9), dpi=160, facecolor=colors["bg"])
-            if mask_noise.any():
-                ax.scatter(X_2d[mask_noise, 0], X_2d[mask_noise, 1], c="#95a5a6", alpha=0.35, s=12, label="Noise", edgecolors="none")
-            if mask_cluster.any():
-                ax.scatter(X_2d[mask_cluster, 0], X_2d[mask_cluster, 1], c=labels[mask_cluster], cmap="tab10", alpha=0.7, s=25, label="Clusters", edgecolors="white", linewidth=0.3)
+            for i, lab in enumerate(uniq_d):
+                m = labs_arr == lab
+                cid_int = int(lab)
+                leg = truncate_for_plot(resolve(src, cfg.name, "dbscan", cid_int))
+                if cid_int == -1:
+                    ax.scatter(X_2d[m, 0], X_2d[m, 1], c="#95a5a6", alpha=0.35, s=12, edgecolors="none", label=leg)
+                else:
+                    ax.scatter(
+                        X_2d[m, 0],
+                        X_2d[m, 1],
+                        color=cmap_w((i % 10) / 10.0),
+                        alpha=0.7,
+                        s=25,
+                        edgecolors="white",
+                        linewidth=0.3,
+                        label=leg,
+                    )
             ax.set_xlabel("PC1")
             ax.set_ylabel("PC2")
             ax.set_title(f"DBSCAN Clusters (2D PCA) - {cfg.name}", fontsize=12, fontweight="bold")
@@ -100,19 +119,37 @@ def _run(cluster_dir: str, out_dir: str) -> None:
             # Use a 3D PCA view to better illustrate separation when 2D projection is ambiguous.
             reducer_3d = PCA(n_components=3, random_state=42)
             X_3d = reducer_3d.fit_transform(X)  # noqa: PLW0601
+            try:
+                cmap_w = plt.colormaps.get_cmap("tab10")
+            except AttributeError:
+                cmap_w = plt.cm.get_cmap("tab10")
+            labs_arr = np.asarray(labels)
+            uniq_d = sorted(np.unique(labs_arr), key=lambda v: (str(v) == "-1", str(v)))
             fig = plt.figure(figsize=(12, 10), dpi=160, facecolor=colors["bg"])
             ax3 = fig.add_subplot(111, projection="3d")
-            if mask_noise.any():
-                ax3.scatter(X_3d[mask_noise, 0], X_3d[mask_noise, 1], X_3d[mask_noise, 2], c="#95a5a6", alpha=0.25, s=8, label="Noise")
-            if mask_cluster.any():
-                sc = ax3.scatter(X_3d[mask_cluster, 0], X_3d[mask_cluster, 1], X_3d[mask_cluster, 2], c=labels[mask_cluster], cmap="tab10", alpha=0.6, s=15)
-                plt.colorbar(sc, ax=ax3, shrink=0.6, label="Cluster")
+            for i, lab in enumerate(uniq_d):
+                m = labs_arr == lab
+                cid_int = int(lab)
+                leg = truncate_for_plot(resolve(src, cfg.name, "dbscan", cid_int))
+                if cid_int == -1:
+                    ax3.scatter(X_3d[m, 0], X_3d[m, 1], X_3d[m, 2], c="#95a5a6", alpha=0.25, s=8, label=leg)
+                else:
+                    ax3.scatter(
+                        X_3d[m, 0],
+                        X_3d[m, 1],
+                        X_3d[m, 2],
+                        color=cmap_w((i % 10) / 10.0),
+                        alpha=0.6,
+                        s=15,
+                        label=leg,
+                    )
             ax3.set_xlabel("PC1")
             ax3.set_ylabel("PC2")
             ax3.set_zlabel("PC3")
             ax3.set_title(f"DBSCAN Clusters (3D PCA) - {cfg.name}", fontsize=12, fontweight="bold")
             ax3.set_facecolor(colors["bg"])
-            plt.tight_layout(rect=FIG_RECT_WITH_FOOTER)
+            ax3.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8, frameon=True)
+            plt.tight_layout(rect=FIG_RECT_LEGEND_RIGHT)
             _add_data_source_badge(ax3, data_src)
             plt.savefig(os.path.join(out_dir, f"{cfg.name}_pca_3d.png"), facecolor=fig.get_facecolor(), edgecolor="none", bbox_inches="tight")
             plt.close()
@@ -130,8 +167,11 @@ def _run(cluster_dir: str, out_dir: str) -> None:
         bar_edg = [
             chart_bar_edge_color(c, factor=0.42) if k != -1 else (0.22, 0.24, 0.26, 1.0) for k, c in zip(idxs, bar_colors)
         ]
-        ax.bar([str(x) for x in sizes.index], sizes.values, color=bar_colors, edgecolor=bar_edg, linewidth=1.1)
-        ax.set_xlabel("Cluster (noise=-1)")
+        xpos = np.arange(len(sizes))
+        ax.bar(xpos, sizes.values, color=bar_colors, edgecolor=bar_edg, linewidth=1.1)
+        ax.set_xticks(xpos)
+        ax.set_xticklabels([truncate_for_plot(resolve(src, cfg.name, "dbscan", int(i))) for i in sizes.index], rotation=20, ha="right")
+        ax.set_xlabel("Cluster (business name; noise=-1)")
         ax.set_ylabel("Count")
         ax.set_title(f"DBSCAN Cluster Sizes - {cfg.name}", fontsize=12, fontweight="bold")
         ax.set_facecolor(colors["bg"])
@@ -158,6 +198,7 @@ def _run(cluster_dir: str, out_dir: str) -> None:
         for cid in cluster_ids:
             cid_int = int(cid)
             name = "cluster_noise" if cid == -1 else f"cluster_{cid_int}"
+            biz = resolve(src, cfg.name, "dbscan", cid_int)
             mask_this = labels == cid
             mask_other = ~mask_this
             n_this = mask_this.sum()
@@ -169,12 +210,12 @@ def _run(cluster_dir: str, out_dir: str) -> None:
                 if mask_other.any():
                     ax.scatter(X_2d[mask_other, 0], X_2d[mask_other, 1], c="#bdc3c7", alpha=0.2, s=15, label="Other")
                 if cid == -1:
-                    ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], c="#95a5a6", alpha=0.6, s=25, label=f"Noise (n={n_this})")
+                    ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], c="#95a5a6", alpha=0.6, s=25, label=f"{biz} (n={n_this})")
                 else:
-                    ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=40, label=f"Cluster {cid_int} (n={n_this})", edgecolors="white", linewidth=0.5)
+                    ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=40, label=f"{biz} (n={n_this})", edgecolors="white", linewidth=0.5)
                 ax.set_xlabel("PC1")
                 ax.set_ylabel("PC2")
-                ax.set_title(f"DBSCAN - {cfg.name} - {name}", fontsize=12, fontweight="bold")
+                ax.set_title(f"DBSCAN - {cfg.name} - {biz}", fontsize=12, fontweight="bold")
                 ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=9, frameon=True)
                 ax.set_facecolor(colors["bg"])
                 plt.tight_layout(rect=FIG_RECT_LEGEND_RIGHT)
@@ -189,13 +230,13 @@ def _run(cluster_dir: str, out_dir: str) -> None:
                 if mask_other.any():
                     ax3.scatter(X_3d[mask_other, 0], X_3d[mask_other, 1], X_3d[mask_other, 2], c="#bdc3c7", alpha=0.15, s=8)
                 if cid == -1:
-                    ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], c="#95a5a6", alpha=0.5, s=15, label=f"Noise (n={n_this})")
+                    ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], c="#95a5a6", alpha=0.5, s=15, label=f"{biz} (n={n_this})")
                 else:
-                    ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=25, label=f"Cluster {cid_int} (n={n_this})")
+                    ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=25, label=f"{biz} (n={n_this})")
                 ax3.set_xlabel("PC1")
                 ax3.set_ylabel("PC2")
                 ax3.set_zlabel("PC3")
-                ax3.set_title(f"DBSCAN - {cfg.name} - {name}", fontsize=12, fontweight="bold")
+                ax3.set_title(f"DBSCAN - {cfg.name} - {biz}", fontsize=12, fontweight="bold")
                 ax3.set_facecolor(colors["bg"])
                 plt.tight_layout(rect=FIG_RECT_WITH_FOOTER)
                 _add_data_source_badge(ax3, data_src)

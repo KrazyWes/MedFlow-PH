@@ -2,7 +2,7 @@ DBSCAN [PhilGEPS_A_supplier_awardee]: Saved eps sensitivity -> C:\Users\loper\De
 DBSCAN [PhilGEPS_A_supplier_awardee]: fitting full data with selected eps=0.875058 ...
 DBSCAN [PhilGEPS_A_supplier_awardee]: Saved clustering results across eps -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\04_clustering_implementation\dbscan\PhilGEPS_A_supplier_awardee_clustering_results_across_eps.png
 DBSCAN [PhilGEPS_A_supplier_awardee]: Saved eps sensitivity plot -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\04_clustering_implementation\dbscan\PhilGEPS_A_supplier_awardee_eps_sensitivity_plot.png
-DBSCAN [PhilGEPS_A_supplier_awardee]: eps=0.8751, min_samples=7, clusters=11, noise=41 (1.0%), sil=0.3449 -> C:\Users\loper\Desktop\MedFlow\this_datasets\PhilGEPS\04_clustering\clustering_PhilGEPS_A_supplier_awardee_dbscan.csv
+DBSCAN [PhilGEPS_A_supplier_awardee]: eps=0.8751, min_samples=7, clusters=11, noise=43 (1.1%), sil=0.3451 -> C:\Users\loper\Desktop\MedFlow\this_datasets\PhilGEPS\04_clustering\clustering_PhilGEPS_A_supplier_awardee_dbscan.csv
 DBSCAN [PhilGEPS_B_medicine_procurement_pattern]: eps sweep on subsample n=12000/35878 (full-data fit after selection)
 DBSCAN [PhilGEPS_B_medicine_procurement_pattern]: Saved eps sensitivity -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\04_clustering_implementation\dbscan\PhilGEPS_B_medicine_procurement_pattern_eps_sensitivity.csv
 DBSCAN [PhilGEPS_B_medicine_procurement_pattern]: fitting full data with selected eps=0.354667 ...

@@ -1,4 +1,4 @@
-Evaluation K-Means [PhilGEPS_A_supplier_awardee]: sil=0.3692, CH=846.6136, DB=1.2608 -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\07_evaluation\kmeans
+Evaluation K-Means [PhilGEPS_A_supplier_awardee]: sil=0.3806, CH=862.6866, DB=1.2014 -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\07_evaluation\kmeans
 Evaluation K-Means [PhilGEPS_B_medicine_procurement_pattern]: sil=0.6488, CH=7686.8360, DB=0.8958 -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\07_evaluation\kmeans
 Evaluation K-Means [PhilGEPS_C_distribution_recipient]: sil=0.9560, CH=2318.0251, DB=0.9077 -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\07_evaluation\kmeans
 Evaluation K-Means [PhilGEPS_D_high_risk_shortage]: sil=0.7011, CH=10062.1427, DB=0.4848 -> C:\Users\loper\Desktop\MedFlow\webp\EDA_and_visualization\PhilGEPS\07_evaluation\kmeans

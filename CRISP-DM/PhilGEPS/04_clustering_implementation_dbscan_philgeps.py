@@ -13,6 +13,10 @@ from __future__ import annotations
 import os
 import sys
 
+os.environ.setdefault("MPLBACKEND", "Agg")
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -358,6 +362,15 @@ def _plot_dbscan_clustering_results_across_eps(
         y=0.995,
     )
     plt.tight_layout()
+    fig.text(
+        0.5,
+        0.01,
+        "Cluster ids are diagnostic; labels from cluster_business_names.yaml apply to final step 04 output.",
+        ha="center",
+        fontsize=8,
+        color="#555555",
+        transform=fig.transFigure,
+    )
     plt.savefig(out_path, facecolor=fig.get_facecolor(), edgecolor="none", bbox_inches="tight")
     plt.close()
 

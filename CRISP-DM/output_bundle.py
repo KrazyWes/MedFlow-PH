@@ -3,7 +3,7 @@ Step 8 — package clustering results for writing (thesis / defense slides).
 
 For each `DatasetConfig` and each algorithm (`kmeans`, `dbscan`), reads the labeled CSV from
 `this_datasets/.../04_clustering/`, builds plots under `webp/.../08_output_to_use/{algo}/{slug}/`,
-and writes `export_labeled.csv` (IDs + numeric features + cluster column).
+and writes `export_labeled.csv` (IDs + numeric features + cluster column + optional `cluster_business_name` from `cluster_business_names.yaml`).
 
 Pieces:
   - Thematic scores (`_thematic_top10_*`) align the top-10 bar and the “flagged” PCA overlay
@@ -37,6 +37,7 @@ from _common import (
     chart_gradient_bar_colors,
     data_source_for_dataset_name,
 )
+from cluster_business_names import resolve, source_for_cfg_name, truncate_for_plot, warn_if_stale_keys
 
 Source = Literal["DOH", "PhilGEPS"]
 
@@ -162,7 +163,7 @@ def _id_label_row(row: pd.Series, id_columns: list[str]) -> str:
 
 
 def _numeric_feature_cols(df: pd.DataFrame, id_columns: list[str], label_col: str) -> list[str]:
-    skip = set(id_columns) | {label_col, "cluster_kmeans", "cluster_dbscan"}
+    skip = set(id_columns) | {label_col, "cluster_kmeans", "cluster_dbscan", "cluster_business_name"}
     out: list[str] = []
     for c in df.columns:
         if c in skip:
@@ -205,6 +206,16 @@ def _subsample_stratified(X: np.ndarray, labels: np.ndarray, max_n: int, rng: np
 
 
 # --- Figures (PCA, bars, silhouette, heatmap, radar) ---
+def _scatter_legend_label(lab: object, cluster_display: dict[int, str] | None) -> str:
+    try:
+        k = int(lab)
+    except (TypeError, ValueError):
+        return str(lab)
+    if cluster_display is not None and k in cluster_display:
+        return cluster_display[k]
+    return str(lab)
+
+
 def _plot_scatter_pca2d(
     X: np.ndarray,
     labels: np.ndarray,
@@ -213,6 +224,7 @@ def _plot_scatter_pca2d(
     title: str,
     colors: dict,
     data_src: str,
+    cluster_display: dict[int, str] | None = None,
 ) -> None:
     if X.shape[0] < 2 or X.shape[1] < 1:
         return
@@ -235,7 +247,7 @@ def _plot_scatter_pca2d(
             ycoord[m],
             s=22,
             alpha=0.72,
-            label=str(lab),
+            label=_scatter_legend_label(lab, cluster_display),
             color=f"C{i % 10}",
             edgecolors="white",
             linewidths=0.25,
@@ -267,6 +279,7 @@ def _plot_scatter_pca2d_flagged(
     colors: dict,
     data_src: str,
     flag_caption: str,
+    cluster_display: dict[int, str] | None = None,
 ) -> None:
     """PCA 2D cluster scatter with the flagged subset drawn as high-visibility red-ring markers."""
     if X.shape[0] < 2 or X.shape[1] < 1:
@@ -290,7 +303,7 @@ def _plot_scatter_pca2d_flagged(
             ycoord[m],
             s=20,
             alpha=0.5,
-            label=str(lab),
+            label=_scatter_legend_label(lab, cluster_display),
             color=f"C{i % 10}",
             edgecolors="white",
             linewidths=0.2,
@@ -389,6 +402,7 @@ def _plot_silhouette(
     out_path: str,
     title: str,
     colors: dict,
+    cluster_display: dict[int, str] | None = None,
 ) -> None:
     mask = labels >= 0
     Xv = X[mask]
@@ -420,7 +434,9 @@ def _plot_silhouette(
         size = vals.size
         y_upper = y_lower + size
         ax.fill_betweenx(np.arange(y_lower, y_upper), 0, vals, alpha=0.82, color=viridis(i / max(len(uniq) - 1, 1)))
-        ax.text(-0.06, y_lower + 0.5 * size, str(cid), fontsize=9, va="center")
+        cid_i = int(cid)
+        side_lbl = cluster_display[cid_i] if cluster_display and cid_i in cluster_display else str(cid_i)
+        ax.text(-0.06, y_lower + 0.5 * size, truncate_for_plot(side_lbl, max_len=28), fontsize=9, va="center")
         y_lower = y_upper + 10
     ax.axvline(float(np.mean(s_vals)), color="red", linestyle="--", linewidth=1.6, label="mean silhouette")
     ax.set_title(title, fontsize=12, fontweight="bold")
@@ -441,6 +457,7 @@ def _plot_centroid_heatmap(
     out_path: str,
     title: str,
     colors: dict,
+    row_labels: list[str] | None = None,
 ) -> None:
     if centroids.size == 0:
         return
@@ -449,7 +466,10 @@ def _plot_centroid_heatmap(
     fig, ax = plt.subplots(figsize=(min(20, 6 + 0.22 * len(disp_names)), max(4, 0.55 * len(cluster_ids))), dpi=160, facecolor=colors["bg"])
     im = ax.imshow(centroids, aspect="auto", cmap="viridis", interpolation="nearest")
     ax.set_yticks(range(len(cluster_ids)))
-    ax.set_yticklabels([str(c) for c in cluster_ids], fontsize=10)
+    if row_labels is not None and len(row_labels) == len(cluster_ids):
+        ax.set_yticklabels([truncate_for_plot(s, max_len=32) for s in row_labels], fontsize=10)
+    else:
+        ax.set_yticklabels([str(c) for c in cluster_ids], fontsize=10)
     ax.set_xticks(range(len(disp_names)))
     ax.set_xticklabels(disp_names, rotation=75, ha="right", fontsize=7)
     ax.set_title(title, fontsize=12, fontweight="bold")
@@ -468,6 +488,7 @@ def _plot_radar(
     out_path: str,
     title: str,
     colors: dict,
+    legend_labels: list[str] | None = None,
 ) -> None:
     if centroids.shape[0] == 0 or centroids.shape[1] == 0:
         return
@@ -495,12 +516,16 @@ def _plot_radar(
         vals += vals[:1]
         lc = line_cols[i]
         ec = chart_bar_edge_color(lc, factor=0.3)
+        if legend_labels is not None and i < len(legend_labels):
+            leg = truncate_for_plot(legend_labels[i], max_len=40)
+        else:
+            leg = f"C {cluster_ids[i]}"
         ax.plot(
             angles,
             vals,
             "o-",
             linewidth=2.8,
-            label=f"C {cluster_ids[i]}",
+            label=leg,
             color=lc,
             markerfacecolor="white",
             markeredgecolor=ec,
@@ -542,6 +567,13 @@ def process_dataset_bundle(
         print(f"Bundle [{cfg.name}][{algo}]: skip (no {label_col})")
         return
 
+    src = source_for_cfg_name(cfg.name)
+    algo_s: Literal["kmeans", "dbscan"] = "kmeans" if algo == "kmeans" else "dbscan"
+    present_ids = {int(x) for x in np.unique(df[label_col].to_numpy()).tolist()}
+    warn_if_stale_keys(src, cfg.name, algo_s, present_ids, context="08")
+    df = df.copy()
+    df["cluster_business_name"] = df[label_col].map(lambda c: resolve(src, cfg.name, algo_s, int(c)))
+
     id_cols = [c for c in cfg.id_columns if c in df.columns]
     feat_cols = _numeric_feature_cols(df, id_cols, label_col)
     if not feat_cols:
@@ -570,6 +602,8 @@ def process_dataset_bundle(
 
     title_base = f"{algo.upper()} — {cfg.name.replace('_', ' ')}"
 
+    display_for_id = {cid: truncate_for_plot(resolve(src, cfg.name, algo_s, cid)) for cid in present_ids}
+
     # Order: quick global views first, then thematic top-10, silhouette, centroid-based charts, CSV.
     _plot_scatter_pca2d(
         X,
@@ -578,6 +612,7 @@ def process_dataset_bundle(
         title=f"{title_base} (PCA 2D)",
         colors=colors,
         data_src=data_src,
+        cluster_display=display_for_id,
     )
 
     scores_rank, score_note = _flagging_scores(df, slug, X)
@@ -595,6 +630,7 @@ def process_dataset_bundle(
         colors=colors,
         data_src=data_src,
         flag_caption=f"Flagged: top {k_flag} by {score_note} (same rule as top10_bar)",
+        cluster_display=display_for_id,
     )
 
     _plot_top10(
@@ -613,11 +649,13 @@ def process_dataset_bundle(
         out_path=os.path.join(out_dir, "silhouette_plot.png"),
         title=f"{title_base} — silhouette",
         colors=colors,
+        cluster_display={k: v for k, v in display_for_id.items() if k >= 0},
     )
 
     cl_ids = sorted({int(x) for x in np.unique(labels[valid]).tolist()})
     if cl_ids:
         centroids = np.array([X[(labels == c) & valid].mean(axis=0) for c in cl_ids])
+        row_lbls = [display_for_id[c] for c in cl_ids]
         _plot_centroid_heatmap(
             centroids,
             feat_cols,
@@ -625,6 +663,7 @@ def process_dataset_bundle(
             out_path=os.path.join(out_dir, "clustermap_centroids.png"),
             title=f"{title_base} — centroid heatmap",
             colors=colors,
+            row_labels=row_lbls,
         )
         max_radar_clusters = 10
         if len(cl_ids) > max_radar_clusters:
@@ -636,6 +675,7 @@ def process_dataset_bundle(
         else:
             cl_ids_r = cl_ids
             centroids_r = centroids
+        radar_lbls = [display_for_id[c] for c in cl_ids_r]
         _plot_radar(
             centroids_r,
             feat_cols,
@@ -643,9 +683,12 @@ def process_dataset_bundle(
             out_path=os.path.join(out_dir, "web_chart_radar.png"),
             title=f"{title_base} — radar (web chart)",
             colors=colors,
+            legend_labels=radar_lbls,
         )
 
     export_cols = [c for c in id_cols + feat_cols + [label_col] if c in df.columns]
+    if "cluster_business_name" in df.columns:
+        export_cols = export_cols + ["cluster_business_name"]
     _export_csv(df[export_cols], os.path.join(out_dir, "export_labeled.csv"))
 
     print(f"Bundle [{cfg.name}][{algo}] -> {out_dir}")

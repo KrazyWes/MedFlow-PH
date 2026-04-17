@@ -20,4 +20,13 @@ DATA UNDERSTANDING SNAPSHOT: PhilGEPS filtered to medical (after missing-value h
 ================================================================================
 Rows, Cols: 35878, 46
 Duplicate rows: 0
+  - Awardee Joint Venture: 35661
+  - Contract Effectivity Date: 10933
+  - Contract End Date: 10933
+  - Notice to Proceed Date: 10933
+  - Closing Date: 3626
+  - Calendar Type: 3626
+  - Awardee Size: 3158
+  - Area of Delivery: 3120
+  - Published Date: 2177
   - Contract Duration: 778

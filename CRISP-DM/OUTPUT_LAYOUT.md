@@ -2,6 +2,8 @@
 
 Use this file when you need to **find a specific CSV or figure** after `python main.py` (or `--fresh`). It does not replace reading the scripts for *how* numbers were computed — pair it with `MODELING_PHASE.md` for methodology.
 
+**Interpretation and naming:** To locate step **05** artifacts used for cluster interpretation and [`cluster_business_names.yaml`](cluster_business_names.yaml) (`*_cluster_sizes.csv`, `*_feature_profiles.csv`, `per_cluster/…`), see [`INTERPRETATION_AND_LABELING.md`](INTERPRETATION_AND_LABELING.md).
+
 ---
 
 ## Prerequisites (you supply)

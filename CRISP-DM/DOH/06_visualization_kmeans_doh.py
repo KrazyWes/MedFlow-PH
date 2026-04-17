@@ -36,6 +36,7 @@ from _common import (
     get_doh_dataset_configs,
     load_features,
 )
+from cluster_business_names import resolve, source_for_cfg_name, truncate_for_plot
 from log_tee import tee_stdio_to_file
 from sources_paths import data_root_doh, logs_dir_doh, webp_root_doh
 
@@ -66,25 +67,45 @@ def _run(cluster_dir: str, out_dir: str) -> None:
 
         labels = kmeans_df["cluster_kmeans"].values
         n_samples, n_features = X.shape
+        src = source_for_cfg_name(cfg.name)
         data_src = data_source_for_dataset_name(cfg.name)
         colors = _get_data_source_colors(data_src)
         X_2d, X_3d = None, None
         n_components = min(2, n_features, n_samples - 1)
         n_components_3d = min(3, n_features, n_samples - 1)
 
-        # --- Step 2a: PCA 2D scatter ---
+        # --- Step 2a: PCA 2D scatter (discrete legend: business names from cluster_business_names.yaml) ---
         if n_components >= 2:
             # PCA is used only for visualization; K-Means was trained on `X`.
             reducer_2d = PCA(n_components=2, random_state=42)
             X_2d = reducer_2d.fit_transform(X)  # noqa: PLW0601
+            try:
+                cmap_w = plt.colormaps.get_cmap("tab10")
+            except AttributeError:
+                cmap_w = plt.cm.get_cmap("tab10")
+            labs_arr = np.asarray(labels)
+            uniq_k = sorted(np.unique(labs_arr), key=lambda v: (str(v) == "-1", str(v)))
             fig, ax = plt.subplots(figsize=(11, 9), dpi=160, facecolor=colors["bg"])
-            scatter = ax.scatter(X_2d[:, 0], X_2d[:, 1], c=labels, cmap="tab10", alpha=0.7, s=25, edgecolors="white", linewidth=0.3)
-            cbar = plt.colorbar(scatter, ax=ax, shrink=0.8, label="Cluster")
+            for i, lab in enumerate(uniq_k):
+                m = labs_arr == lab
+                cid_int = int(lab)
+                leg = truncate_for_plot(resolve(src, cfg.name, "kmeans", cid_int))
+                ax.scatter(
+                    X_2d[m, 0],
+                    X_2d[m, 1],
+                    color=cmap_w((i % 10) / 10.0),
+                    alpha=0.7,
+                    s=25,
+                    edgecolors="white",
+                    linewidth=0.3,
+                    label=leg,
+                )
             ax.set_xlabel("PC1", fontsize=11)
             ax.set_ylabel("PC2", fontsize=11)
             ax.set_title(f"K-Means Clusters (2D PCA) - {cfg.name}", fontsize=12, fontweight="bold")
             ax.set_facecolor(colors["bg"])
-            plt.tight_layout(rect=FIG_RECT_WITH_FOOTER)
+            ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=9, frameon=True)
+            plt.tight_layout(rect=FIG_RECT_LEGEND_RIGHT)
             _add_data_source_badge(ax, data_src)
             plt.savefig(os.path.join(out_dir, f"{cfg.name}_pca_2d.png"), facecolor=fig.get_facecolor(), edgecolor="none", bbox_inches="tight")
             plt.close()
@@ -94,16 +115,34 @@ def _run(cluster_dir: str, out_dir: str) -> None:
             from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
             reducer_3d = PCA(n_components=3, random_state=42)
             X_3d = reducer_3d.fit_transform(X)  # noqa: PLW0601
+            try:
+                cmap_w = plt.colormaps.get_cmap("tab10")
+            except AttributeError:
+                cmap_w = plt.cm.get_cmap("tab10")
+            labs_arr = np.asarray(labels)
+            uniq_k = sorted(np.unique(labs_arr), key=lambda v: (str(v) == "-1", str(v)))
             fig = plt.figure(figsize=(12, 10), dpi=160, facecolor=colors["bg"])
             ax3 = fig.add_subplot(111, projection="3d")
-            sc = ax3.scatter(X_3d[:, 0], X_3d[:, 1], X_3d[:, 2], c=labels, cmap="tab10", alpha=0.6, s=15)
-            plt.colorbar(sc, ax=ax3, shrink=0.6, label="Cluster")
+            for i, lab in enumerate(uniq_k):
+                m = labs_arr == lab
+                cid_int = int(lab)
+                leg = truncate_for_plot(resolve(src, cfg.name, "kmeans", cid_int))
+                ax3.scatter(
+                    X_3d[m, 0],
+                    X_3d[m, 1],
+                    X_3d[m, 2],
+                    color=cmap_w((i % 10) / 10.0),
+                    alpha=0.6,
+                    s=15,
+                    label=leg,
+                )
             ax3.set_xlabel("PC1")
             ax3.set_ylabel("PC2")
             ax3.set_zlabel("PC3")
             ax3.set_title(f"K-Means Clusters (3D PCA) - {cfg.name}", fontsize=12, fontweight="bold")
             ax3.set_facecolor(colors["bg"])
-            plt.tight_layout(rect=FIG_RECT_WITH_FOOTER)
+            ax3.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8, frameon=True)
+            plt.tight_layout(rect=FIG_RECT_LEGEND_RIGHT)
             _add_data_source_badge(ax3, data_src)
             plt.savefig(os.path.join(out_dir, f"{cfg.name}_pca_3d.png"), facecolor=fig.get_facecolor(), edgecolor="none", bbox_inches="tight")
             plt.close()
@@ -114,8 +153,11 @@ def _run(cluster_dir: str, out_dir: str) -> None:
         fig, ax = plt.subplots(figsize=(9, 5), dpi=160, facecolor=colors["bg"])
         bar_cols = chart_distinct_colors(len(sizes))
         bar_edg = [chart_bar_edge_color(c) for c in bar_cols]
-        ax.bar(sizes.index.astype(str), sizes.values, color=bar_cols, edgecolor=bar_edg, linewidth=1.2)
-        ax.set_xlabel("Cluster", fontsize=11)
+        xpos = np.arange(len(sizes))
+        ax.bar(xpos, sizes.values, color=bar_cols, edgecolor=bar_edg, linewidth=1.2)
+        ax.set_xticks(xpos)
+        ax.set_xticklabels([truncate_for_plot(resolve(src, cfg.name, "kmeans", int(i))) for i in sizes.index], rotation=20, ha="right")
+        ax.set_xlabel("Cluster (business name)", fontsize=11)
         ax.set_ylabel("Count", fontsize=11)
         ax.set_title(f"K-Means Cluster Sizes - {cfg.name}", fontsize=12, fontweight="bold")
         ax.set_facecolor(colors["bg"])
@@ -134,6 +176,7 @@ def _run(cluster_dir: str, out_dir: str) -> None:
         for cid in sizes.index:
             cid_int = int(cid)
             name = f"cluster_{cid_int}"
+            biz = resolve(src, cfg.name, "kmeans", cid_int)
             mask_this = labels == cid
             mask_other = ~mask_this
             n_this = mask_this.sum()
@@ -145,10 +188,10 @@ def _run(cluster_dir: str, out_dir: str) -> None:
                 fig, ax = plt.subplots(figsize=(11, 9), dpi=160, facecolor=colors["bg"])
                 if mask_other.any():
                     ax.scatter(X_2d[mask_other, 0], X_2d[mask_other, 1], c="#bdc3c7", alpha=0.2, s=15, label="Other clusters")
-                ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=40, label=f"Cluster {cid_int} (n={n_this})", edgecolors="white", linewidth=0.5)
+                ax.scatter(X_2d[mask_this, 0], X_2d[mask_this, 1], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=40, label=f"{biz} (n={n_this})", edgecolors="white", linewidth=0.5)
                 ax.set_xlabel("PC1")
                 ax.set_ylabel("PC2")
-                ax.set_title(f"K-Means - {cfg.name} - Cluster {cid_int}", fontsize=12, fontweight="bold")
+                ax.set_title(f"K-Means - {cfg.name} - {biz}", fontsize=12, fontweight="bold")
                 ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=9, frameon=True)
                 ax.set_facecolor(colors["bg"])
                 plt.tight_layout(rect=FIG_RECT_LEGEND_RIGHT)
@@ -162,11 +205,11 @@ def _run(cluster_dir: str, out_dir: str) -> None:
                 ax3 = fig.add_subplot(111, projection="3d")
                 if mask_other.any():
                     ax3.scatter(X_3d[mask_other, 0], X_3d[mask_other, 1], X_3d[mask_other, 2], c="#bdc3c7", alpha=0.15, s=8)
-                ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=25, label=f"Cluster {cid_int} (n={n_this})")
+                ax3.scatter(X_3d[mask_this, 0], X_3d[mask_this, 1], X_3d[mask_this, 2], color=cmap((cid_int % 10) / 10.0), alpha=0.8, s=25, label=f"{biz} (n={n_this})")
                 ax3.set_xlabel("PC1")
                 ax3.set_ylabel("PC2")
                 ax3.set_zlabel("PC3")
-                ax3.set_title(f"K-Means - {cfg.name} - Cluster {cid_int}", fontsize=12, fontweight="bold")
+                ax3.set_title(f"K-Means - {cfg.name} - {biz}", fontsize=12, fontweight="bold")
                 ax3.set_facecolor(colors["bg"])
                 plt.tight_layout(rect=FIG_RECT_WITH_FOOTER)
                 _add_data_source_badge(ax3, data_src)

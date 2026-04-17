@@ -2,6 +2,6 @@ K-Means Evaluation - PhilGEPS_A_supplier_awardee
 ==================================================
 n_samples: 4006
 n_clusters: 8
-silhouette_score: 0.3692
-calinski_harabasz_score: 846.6136
-davies_bouldin_score: 1.2608
+silhouette_score: 0.3806
+calinski_harabasz_score: 862.6866
+davies_bouldin_score: 1.2014
